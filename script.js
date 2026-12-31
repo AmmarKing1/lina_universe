@@ -213,6 +213,7 @@
       ["#welcomeTitle", welcome.titleHtml],
       [".welcome-copy", welcome.copy],
       ["#enterLabel", welcome.enterLabel],
+      ["#startAgainLabel", welcome.startAgainLabel],
       [".welcome-signoff", welcome.signoff],
       [".welcome-bottom-note", welcome.bottomNote],
       ["#previousButton span:last-child", ui.previous],
@@ -853,11 +854,18 @@
     if (modalReturnFocus && typeof modalReturnFocus.focus === "function") modalReturnFocus.focus();
   }
 
+  // "Start Again" on the welcome screen: reset progress and open the first scene.
+  function startOver() {
+    $("#musicButton").hidden = false;
+    replayUniverse();
+  }
+
   audio.addEventListener("error", () => {
     showToast((EDITABLE.ui || {}).musicError || "The music could not be loaded. Check the assets folder.");
   });
 
   $("#enterButton").addEventListener("click", startExperience);
+  $("#startAgainButton").addEventListener("click", startOver);
   $("#sceneContent").addEventListener("click", event => {
     const starTrigger = event.target.closest(".star-trigger");
     if (starTrigger) beginStarReveal(starTrigger.closest(".star-moment"));
@@ -905,41 +913,11 @@
   window.addEventListener("scroll", checkSceneEnd, { passive: true });
   window.addEventListener("resize", checkSceneEnd, { passive: true });
 
+  // Offer "Start Again" only when there is real progress to reset.
+  $("#startAgainButton").hidden = !(currentScene > 0 || state.stars.length || state.letterOpened);
+
   if (state.visited && currentScene > 0) {
     $("#enterLabel").textContent = (EDITABLE.welcome || {}).resumeLabel || "Continue Our Story";
     $(".welcome-signoff").textContent = (EDITABLE.welcome || {}).resumeSignoff || "The universe is happy to see you again, Lina.";
   }
-})();
-// Start Again button
-(function () {
-  const startAgainButton = document.getElementById("startAgainButton");
-  if (!startAgainButton) return;
-
-  const KEY = "a-universe-for-lina-v3-2";
-  let saved = {};
-  try {
-    saved = JSON.parse(localStorage.getItem(KEY) || "{}");
-  } catch (error) {
-    saved = {};
-  }
-
-  const hasProgress =
-    saved.visited === true ||
-    (saved.scene && saved.scene !== "welcome") ||
-    (Array.isArray(saved.stars) && saved.stars.length > 0) ||
-    saved.letterOpened === true;
-
-  if (!hasProgress) return;
-
-  startAgainButton.hidden = false;
-
-  startAgainButton.addEventListener("click", () => {
-    localStorage.setItem(KEY, JSON.stringify({
-      visited: true,
-      scene: "welcome",
-      stars: [],
-      letterOpened: false
-    }));
-    location.reload();
-  });
 })();
